@@ -92,7 +92,7 @@ function renderGallery() {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tile rv'; b.style.setProperty('--ar', w.ar); b.setAttribute('aria-label', w.title);
       const img = document.createElement('img');
-      img.src = w.file; img.alt = w.title; img.loading = 'lazy'; img.decoding = 'async'; img.onerror = () => b.remove();
+      img.src = w.file; img.alt = w.title; img.loading = idx < 8 ? 'eager' : 'lazy'; img.decoding = 'async'; img.onerror = () => b.remove();
       const cap = document.createElement('span'); cap.className = 'cap';
       const sm = document.createElement('small'); sm.textContent = sec.title;
       cap.append(sm, document.createTextNode(w.title));
@@ -154,16 +154,29 @@ function goTo(i, dur) {
     else { chap = i; anim = false; coolUntil = performance.now() + 450; }
   })(t0);
 }
+const workTop = () => document.getElementById('work').getBoundingClientRect().top + scrollY - 70;
+/* first swipe: the dragon leaps and we go straight to the gallery (and back) */
+function leap(toWork) {
+  anim = true; chap = -1; clearTimeout(txtT); MT.jump = true;
+  setTimeout(() => {                                  // short pause so the take-off is visible
+    const y0 = scrollY, y1 = toWork ? workTop() : 0, D = 700, t0 = performance.now();
+    (function step(now) {
+      const t = Math.min(1, Math.max(0, (now - t0) / D)), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      window.scrollTo({ top: y0 + (y1 - y0) * e, behavior: 'instant' });
+      if (t < 1) requestAnimationFrame(step);
+      else { MT.jump = false; chap = toWork ? -1 : 0; anim = false; coolUntil = performance.now() + 700; }
+    })(t0);
+  }, toWork ? 250 : 0);
+}
 function handles(dir) {
-  if (anim || performance.now() < coolUntil) return inStage();
-  const i = chap < 0 ? nearest() : chap;
-  return dir > 0 ? i < ANCH.length - 1 : inStage();
+  if (anim) return true;
+  if (dir > 0) return scrollY < workTop() - 5;
+  return scrollY > 4 && scrollY <= workTop() + 5;
 }
 function stepDir(dir) {
   if (!handles(dir)) return false;
   if (anim || performance.now() < coolUntil) return true;
-  const i = chap < 0 ? nearest() : chap;
-  if (dir > 0) goTo(i + 1); else if (i > 0) goTo(i - 1);
+  leap(dir > 0);
   return true;
 }
 window.addEventListener('wheel', (e) => {
@@ -185,15 +198,10 @@ window.addEventListener('keydown', (e) => {
   const d = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key];
   if (d && handles(d)) { e.preventDefault(); stepDir(d); }
 });
-window.addEventListener('scroll', () => {            // scrollbar drag etc.: settle on the nearest chapter
+window.addEventListener('scroll', () => {            // scrollbar drag etc.: show the matching chapter, no snapping
   if (anim) return;
   clearTimeout(snapT);
-  snapT = setTimeout(() => {
-    if (anim) return;
-    if (scrollY > px(ANCH.length - 1) - 8) { chap = ANCH.length - 1; return; }
-    const i = nearest();
-    if (Math.abs(scrollY - px(i)) > 6) goTo(i, 1400); else chap = i;
-  }, 220);
+  snapT = setTimeout(() => { if (!anim) chap = inStage() ? nearest() : -1; }, 220);
 }, { passive: true });
 chap = nearest();
 (function () {
@@ -300,7 +308,7 @@ function loop() {
   updateSlides(MT.scroll);
   updateGridDots(MT.scroll);
   const landed = MT.land === undefined ? 1 : MT.land;   // side phrases only appear once the dragon has landed
-  callEls.forEach((c) => c.el.classList.toggle('active', MT.scroll >= c.a && MT.scroll <= c.b && landed > 0.55));
+  callEls.forEach((c) => c.el.classList.toggle('active', MT.scroll >= c.a && MT.scroll <= c.b && landed > 0.55 && !MT.jump));
   if (hint) hint.classList.toggle('gone', scrollY > 40);
 }
 loop();

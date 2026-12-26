@@ -46,9 +46,9 @@ function createSparks() {
     positions[i*3+1] = (Math.random() - 0.5) * 5.0 - 0.5;
     positions[i*3+2] = (Math.random() - 0.5) * 6.5;
     if (Math.random() < 0.6) {
-      colors[i*3] = 0.62 + Math.random() * 0.12; colors[i*3+1] = 0.30 + Math.random() * 0.1; colors[i*3+2] = 0.88 + Math.random() * 0.1;
+      colors[i*3] = 0.76 + Math.random() * 0.1; colors[i*3+1] = 0.60 + Math.random() * 0.1; colors[i*3+2] = 0.26 + Math.random() * 0.1;
     } else {
-      colors[i*3] = 1.0; colors[i*3+1] = 0.10 + Math.random() * 0.1; colors[i*3+2] = 0.05 + Math.random() * 0.08;
+      colors[i*3] = 0.93 + Math.random() * 0.07; colors[i*3+1] = 0.85 + Math.random() * 0.08; colors[i*3+2] = 0.70 + Math.random() * 0.08;
     }
     sparkData.push({
       speedX: (Math.random() - 0.5) * 0.4, speedY: 0.15 + Math.random() * 0.3, speedZ: (Math.random() - 0.5) * 0.4,
@@ -96,14 +96,14 @@ function createBackgroundShader() {
       float wideSheen = pow(max(0.0, 1.0 - abs(waveField - 0.1)), 2.5);
       float crispSpecular = pow(max(0.0, 1.0 - abs(waveField - 0.15)), 8.0);
       float crest = wideSheen * 0.5 + crispSpecular * 0.9;
-      vec3 c0_shadow = vec3(0.027, 0.043, 0.141);
-      vec3 c0_wave1  = vec3(0.075, 0.085, 0.250);
-      vec3 c0_wave2  = vec3(0.045, 0.060, 0.190);
-      vec3 c0_crest  = vec3(0.30, 0.15, 0.52);
-      vec3 c1_shadow = vec3(0.027, 0.043, 0.141);
-      vec3 c1_wave1  = vec3(0.110, 0.050, 0.200);
-      vec3 c1_wave2  = vec3(0.070, 0.045, 0.165);
-      vec3 c1_crest  = vec3(0.50, 0.09, 0.12);
+      vec3 c0_shadow = vec3(0.000, 0.110, 0.045);
+      vec3 c0_wave1  = vec3(0.000, 0.230, 0.090);
+      vec3 c0_wave2  = vec3(0.000, 0.170, 0.065);
+      vec3 c0_crest  = vec3(0.22, 0.18, 0.05);
+      vec3 c1_shadow = vec3(0.100, 0.045, 0.015);
+      vec3 c1_wave1  = vec3(0.250, 0.115, 0.032);
+      vec3 c1_wave2  = vec3(0.170, 0.078, 0.023);
+      vec3 c1_crest  = vec3(0.30, 0.20, 0.06);
       float t = smoothstep(0.0, 1.0, scroll);
       vec3 colShadow = mix(c0_shadow, c1_shadow, t);
       vec3 colWave1  = mix(c0_wave1, c1_wave1, t);
@@ -184,15 +184,15 @@ function setupAnimations(gltf) {
   });
 }
 function tickAnimation(dt, s) {
-  const inFly = canFly && FLY_ZONES.some(([a, b]) => s >= a && s < b);
+  const inFly = canFly && (MT.jump || FLY_ZONES.some(([a, b]) => s >= a && s < b));
   if (inFly && (state === 'stand' || state === 'roar' || state === 'down')) startOnce('up', 'up');
   else if (!inFly && (state === 'fly' || state === 'up')) startOnce('down', 'down');
-  else if (state === 'stand') {
+  else if (state === 'stand' && !inFly) {
     for (const [at, key] of ROARS) if (acts[key] && prevS < at && s >= at) { curRoar = key; startOnce('roar', key); }
   }
   prevS = s;
   if (acts.fly) {                                      // wings flap faster while you scroll, hover slowly when you stop
-    flyT += dt * (0.25 + Math.min(MT.vel / 18, 1) * 1.3);
+    flyT += dt * (0.25 + (MT.jump ? 1 : Math.min(MT.vel / 18, 1)) * 1.3);
     acts.fly.time = flyT % acts.fly.getClip().duration;
   }
   const activeKey = state === 'roar' ? curRoar : state;
@@ -223,7 +223,7 @@ function bonesCentre(out) {
 function makeFloorGlow() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(165,82,226,.55)'); gr.addColorStop(0.4, 'rgba(165,82,226,.18)'); gr.addColorStop(0.75, 'rgba(165,82,226,.04)'); gr.addColorStop(1, 'rgba(165,82,226,0)');
+  gr.addColorStop(0, 'rgba(201,160,78,.55)'); gr.addColorStop(0.4, 'rgba(201,160,78,.18)'); gr.addColorStop(0.75, 'rgba(201,160,78,.04)'); gr.addColorStop(1, 'rgba(201,160,78,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   m.rotation.x = -Math.PI / 2; scene.add(m); return m;
@@ -336,8 +336,8 @@ window.addEventListener('resize', () => { if (renderer) onWindowResize(); });
 
 function init() {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color('#070b24');
-  scene.fog = new THREE.FogExp2('#070b24', 0.01);
+  scene.background = new THREE.Color('#00200d');
+  scene.fog = new THREE.FogExp2('#00200d', 0.01);
   camera = new THREE.PerspectiveCamera(50, sizes.width / sizes.height, 0.1, 100);
   camera.position.set(0, 0.2, 5.5);
   scene.add(camera);
