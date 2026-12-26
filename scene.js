@@ -245,6 +245,7 @@ function loadModel() {
         modelMats.push(m);
         if (m.map) { m.metalness = Math.min(m.metalness, 0.6); m.roughness = Math.max(m.roughness, 0.35); m.map.anisotropy = 8; }
         else { m.roughness = 0.42; m.metalness = 0.9; }
+        m.color.multiply(new THREE.Color('#86c79c'));   // brand emerald tint
         m.transparent = true; m.opacity = 0;
       });
     });
@@ -352,11 +353,11 @@ function init() {
   const keyLight = new THREE.SpotLight('#ffffff', 18.0);
   keyLight.position.set(4, 6, 3); keyLight.angle = Math.PI / 4; keyLight.penumbra = 0.9;
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight('#b996ff', 10.0);
+  const rimLight = new THREE.DirectionalLight('#e0b355', 10.0);
   rimLight.position.set(-5, 3, -4); scene.add(rimLight);
   const fillLight = new THREE.DirectionalLight('#fff3e6', 0.8);
   fillLight.position.set(-2, -4, 2); scene.add(fillLight);
-  const headlight = new THREE.DirectionalLight('#f3e9ff', 1.6);   // rides with the camera so the dragon is always readable
+  const headlight = new THREE.DirectionalLight('#f7e3c2', 1.6);   // rides with the camera so the dragon is always readable
   headlight.position.set(1.5, 1, 2); camera.add(headlight);
 
   createSparks();
